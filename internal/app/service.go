@@ -256,8 +256,10 @@ func (s *Service) CheckoutMaterial(id, borrowerID string) error {
 		return fmt.Errorf("material %s not found", id)
 	}
 	if err := m.Checkout(borrowerID, s.now()); err != nil {
+		// Only the borrower that already holds the item may treat the refusal as
+		// an idempotent resend; for anyone else it is a real conflict.
 		var busy domain.MaterialBusyError
-		if errors.As(err, &busy) {
+		if errors.As(err, &busy) && busy.Borrower == borrowerID {
 			return nil
 		}
 		return err
